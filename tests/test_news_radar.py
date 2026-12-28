@@ -80,3 +80,30 @@ def test_news_radar_demo_pipeline_and_fact_check():
             recent_articles=[],
         )
         assert conf_rumor < 0.3
+
+
+def test_adaptive_trainer_learns_from_predictions():
+    from datetime import datetime, timedelta, timezone
+    from news.trainer import AdaptiveTrainer
+
+    with tempfile.TemporaryDirectory() as tmp:
+        db_path = os.path.join(tmp, "train.db")
+        weights_path = os.path.join(tmp, "weights.json")
+        trainer = AdaptiveTrainer(db_path=db_path, weights_path=weights_path)
+        old_ts = datetime.now(timezone.utc) - timedelta(hours=30)
+
+        # News acertó (+0.8 -> precio subió), Quant falló (-0.5)
+        trainer.record_prediction(
+            currency_code="EUR",
+            base_price_usd=1.00,
+            quant_score=-0.50,
+            news_score=0.80,
+            combined_score=0.35,
+            horizon_hours=24,
+            predicted_at=old_ts,
+        )
+        res = trainer.evaluate_and_train(latest_prices={"EUR": 1.02}, learning_rate=0.05)
+        assert res["evaluated_this_cycle"] == 1
+        assert res["hits_this_cycle"] == 1
+        assert res["weights"]["w_news"] > 0.35
+

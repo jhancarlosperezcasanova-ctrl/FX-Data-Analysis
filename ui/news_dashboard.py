@@ -15,6 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from news.store import NewsStore
+from news.trainer import AdaptiveTrainer
 from ui.components import (
     build_relevant_timeline,
     build_source_heatmap,
@@ -153,3 +154,14 @@ def render_news_radar_dashboard(
         hide_index=True,
         column_config={"Link": st.column_config.LinkColumn("Link")},
     )
+
+    # 8. Auto-entrenamiento y precisión histórica
+    with st.expander("🧠 Auto-Entrenamiento & Precisión Predictiva (FX + Noticias)"):
+        trainer = AdaptiveTrainer(db_path=db_path)
+        stats = trainer.get_performance_stats()
+        w = stats["weights"]
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Predicciones Registradas", stats["total_predictions"])
+        c2.metric("Evaluadas", stats["evaluated_predictions"])
+        c3.metric("Hit Rate", f"{stats['hit_rate_pct']:.1f}%")
+        c4.metric("Pesos (FX / News)", f"{w['w_quant']:.2f} / {w['w_news']:.2f}")

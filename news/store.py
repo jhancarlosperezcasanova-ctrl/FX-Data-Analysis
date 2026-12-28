@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from config import COMBINED_SIGNALS_PATH, DB_PATH, MONITORED_CURRENCIES
+from news.trainer import AdaptiveTrainer
 
 
 def compute_article_id(headline: str, raw_url: str) -> str:
@@ -214,37 +215,61 @@ class NewsStore:
         self,
         metrics_df: pd.DataFrame,
         output_path: str = COMBINED_SIGNALS_PATH,
+        record_for_training: bool = True,
     ) -> str:
         """
         Exports combined quantitative FX + News Radar signals to JSON
-        for consumption by fx-pulse-cloud-agent.
+        for consumption by fx-pulse-cloud-agent, using learned adaptive weights.
         """
         signals: List[Dict[str, Any]] = []
         if metrics_df is None or metrics_df.empty:
             return output_path
 
+        trainer = AdaptiveTrainer(db_path=self.db_path)
+        weights = trainer.load_weights()
+        w_quant = weights.get("w_quant", 0.65)
+        w_news = weights.get("w_news", 0.35)
+        latest_prices: Dict[str, float] = {}
+
         for _, row in metrics_df.iterrows():
             curr = str(row["currency"])
             if curr not in MONITORED_CURRENCIES:
                 continue
+            price = float(row.get("last_price_usd", 1.0))
+            latest_prices[curr] = price
             news_summary = self.get_currency_scores(curr)
             # Combinar Sharpe cuantitativo con score de noticias (-10..+10 -> -1..+1)
             quant_norm = max(min(float(row.get("sharpe", 0.0)) / 2.0, 1.0), -1.0)
             news_norm = news_summary["score_48h"] / 10.0
-            combined = round(0.65 * quant_norm + 0.35 * news_norm, 3)
+            combined = round(w_quant * quant_norm + w_news * news_norm, 3)
+
+            if record_for_training and abs(combined) >= 0.15:
+                trainer.record_prediction(
+                    currency_code=curr,
+                    base_price_usd=price,
+                    quant_score=quant_norm,
+                    news_score=news_norm,
+                    combined_score=combined,
+                )
 
             signals.append({
                 "origen": "USD",
                 "destino": curr,
                 "score_compuesto": combined,
                 "signal_emoji": "🟢" if combined >= 0.35 else ("🔴" if combined <= -0.35 else "🟡"),
-                "entry_price": float(row.get("last_price_usd", 1.0)),
+                "entry_price": price,
                 "volatility_annual_pct": float(row.get("vol_ann_pct", 10.0)),
                 "news_score_48h": news_summary["score_48h"],
                 "news_score_6h": news_summary["score_6h"],
                 "news_confidence": news_summary["avg_confidence"],
+                "w_quant": w_quant,
+                "w_news": w_news,
                 "generated_at": datetime.now(timezone.utc).isoformat(),
             })
+
+        # Evaluar predicciones maduras y ajustar pesos automáticamente
+        if record_for_training and latest_prices:
+            trainer.evaluate_and_train(latest_prices=latest_prices)
 
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
