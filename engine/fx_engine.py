@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from config import (
+from fx_config import (
     ALPHA_VANTAGE_API_KEY,
     DB_PATH,
     EXCHANGERATE_HOST_API_KEY,

@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Set, Tuple
 
 import requests
 
-from config import NEWSDATA_API_KEY
+from fx_config import NEWSDATA_API_KEY
 
 _STOPWORDS: Set[str] = {
     "the", "and", "for", "with", "amid", "that", "from", "this", "after", "over",

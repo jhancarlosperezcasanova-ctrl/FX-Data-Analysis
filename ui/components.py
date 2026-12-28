@@ -11,7 +11,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from config import SCORE_THRESHOLDS
+from fx_config import SCORE_THRESHOLDS
 
 
 def classify_investment_signal(score: float) -> Tuple[str, str, str]:

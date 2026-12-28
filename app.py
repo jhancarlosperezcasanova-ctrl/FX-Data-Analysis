@@ -16,7 +16,7 @@ if ROOT_DIR not in sys.path:
 
 import streamlit as st
 
-from config import (
+from fx_config import (
     COMBINED_SIGNALS_PATH,
     CURRENCY_NAMES_ES,
     DB_PATH,

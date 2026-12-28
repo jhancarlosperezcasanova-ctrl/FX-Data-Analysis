@@ -19,7 +19,7 @@ import feedparser
 import requests
 from bs4 import BeautifulSoup
 
-from config import (
+from fx_config import (
     LOGS_DIR,
     NEWS_LOG_PATH,
     NEWS_MAX_RETRIES,

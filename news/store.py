@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-from config import COMBINED_SIGNALS_PATH, DB_PATH, MONITORED_CURRENCIES
+from fx_config import COMBINED_SIGNALS_PATH, DB_PATH, MONITORED_CURRENCIES
 from news.trainer import AdaptiveTrainer
 
 

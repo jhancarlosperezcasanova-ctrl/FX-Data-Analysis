@@ -8,7 +8,7 @@ Unit tests for FX Data Analysis:
 import os
 import tempfile
 
-from config import MONITORED_CURRENCIES, NEWS_SOURCES
+from fx_config import MONITORED_CURRENCIES, NEWS_SOURCES
 from engine.fx_engine import FXDataEngine, compute_relative_base_series
 from engine.metrics import compute_all_currency_metrics
 from news.fact_check import evaluate_confidence

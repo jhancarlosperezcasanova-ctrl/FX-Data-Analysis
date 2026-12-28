@@ -12,7 +12,7 @@ from typing import Any, Dict, Tuple
 
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
-from config import ENABLE_HEAVY_NLP, MACRO_TOPIC_KEYWORDS, SCORING_WEIGHTS
+from fx_config import ENABLE_HEAVY_NLP, MACRO_TOPIC_KEYWORDS, SCORING_WEIGHTS
 
 logger = logging.getLogger("NewsScorer")
 

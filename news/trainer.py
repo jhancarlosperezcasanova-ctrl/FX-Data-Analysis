@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-from config import DATA_DIR, DB_PATH, SCORING_WEIGHTS
+from fx_config import DATA_DIR, DB_PATH, SCORING_WEIGHTS
 
 LEARNED_WEIGHTS_PATH: str = os.path.join(DATA_DIR, "learned_weights.json")
 
