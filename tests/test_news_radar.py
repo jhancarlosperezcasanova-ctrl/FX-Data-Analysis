@@ -107,3 +107,13 @@ def test_adaptive_trainer_learns_from_predictions():
         assert res["hits_this_cycle"] == 1
         assert res["weights"]["w_news"] > 0.35
 
+
+def test_streamlit_app_renders_without_errors():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=30)
+    at.run()
+    assert len(at.exception) == 0
+    assert len(at.tabs) == 2
+
+
