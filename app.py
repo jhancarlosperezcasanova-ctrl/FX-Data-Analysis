@@ -88,13 +88,16 @@ def main() -> None:
 
         ingester = _get_news_worker(demo_mode=demo_mode)
         if ingester.failed_sources:
-            st.warning(f"{len(ingester.failed_sources)} fuente(s) con fallo reciente. Revisa logs/fxpulse_news.log.")
+            with st.expander(f"⚠️ {len(ingester.failed_sources)} fuente(s) con fallo (se usó fallback RSS)"):
+                for err_msg in ingester.failed_sources[:10]:
+                    st.caption(err_msg)
 
         if st.button("🔄 Actualizar Noticias Ahora"):
             if demo_mode:
-                ingester.load_sample_news()
+                cnt = ingester.load_sample_news()
             else:
-                ingester.poll_once(currencies=[selected_currency])
+                cnt = ingester.poll_once(currencies=[selected_currency])
+            st.toast(f"Noticias actualizadas: {cnt} procesadas para {selected_currency}")
             st.cache_data.clear()
             st.rerun()
 

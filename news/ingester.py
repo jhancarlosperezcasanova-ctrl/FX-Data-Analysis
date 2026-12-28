@@ -122,7 +122,15 @@ class NewsIngester:
 
         for attempt in range(NEWS_MAX_RETRIES):
             try:
-                headers = {"User-Agent": "FX-Data-Analysis-Bot/1.0 (+https://github.com)"}
+                headers = {
+                    "User-Agent": (
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/125.0.0.0 Safari/537.36"
+                    ),
+                    "Accept": "application/rss+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.9,es;q=0.8",
+                }
                 resp = requests.get(url, headers=headers, timeout=NEWS_REQUEST_TIMEOUT)
                 resp.raise_for_status()
 
@@ -175,6 +183,7 @@ class NewsIngester:
         total_new = 0
 
         for curr in targets:
+            curr_new = 0
             for src in NEWS_SOURCES.get(curr, []):
                 if self._stop_event.is_set():
                     return total_new
@@ -196,12 +205,48 @@ class NewsIngester:
                         }
                         self._process_and_store_article(article)
                         total_new += 1
+                        curr_new += 1
                 except Exception as exc:
                     msg = f"Fuente caída ({curr} - {src['name']}): {exc}"
                     self.failed_sources.append(msg)
                     news_logger.warning(msg)
                     if self.warning_callback:
                         self.warning_callback(msg)
+
+            # Fallback RSS en vivo (Google News RSS) si las fuentes directas fallaron o no devolvieron nada
+            if curr_new == 0 and not self._stop_event.is_set():
+                fallback_src = {
+                    "name": f"Google News ({curr})",
+                    "url": (
+                        f"https://news.google.com/rss/search?q={curr}+currency+OR+"
+                        "central+bank+OR+inflation&hl=en-US&gl=US&ceid=US:en"
+                    ),
+                    "type": "RSS",
+                    "lang": "en",
+                    "is_official": False,
+                    "is_rumor": False,
+                }
+                try:
+                    for item in self._fetch_with_retry(fallback_src):
+                        article = {
+                            "currency_code": curr,
+                            "source_name": fallback_src["name"],
+                            "source_url": fallback_src["url"],
+                            "headline": item["headline"],
+                            "summary": item["summary"],
+                            "published_at": item["published_at"],
+                            "fetched_at": datetime.now(timezone.utc).isoformat(),
+                            "lang": "en",
+                            "is_official": False,
+                            "is_rumor": False,
+                            "raw_url": item["raw_url"],
+                        }
+                        self._process_and_store_article(article)
+                        total_new += 1
+                except Exception as exc:
+                    msg = f"Fallback RSS falló ({curr}): {exc}"
+                    self.failed_sources.append(msg)
+                    news_logger.warning(msg)
 
         news_logger.info("Ciclo de ingesta completado. Artículos procesados: %d", total_new)
         return total_new
