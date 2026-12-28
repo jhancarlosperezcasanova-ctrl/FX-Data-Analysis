@@ -6,12 +6,14 @@ SHA-256 deduplication, and SQLite persistence.
 
 from __future__ import annotations
 
+import calendar
 import json
 import logging
 import os
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from logging.handlers import RotatingFileHandler
 from typing import Any, Callable, Dict, List, Optional
 
@@ -32,6 +34,25 @@ from news.fact_check import evaluate_confidence
 from news.scorer import NewsScorer
 from news.store import NewsStore, compute_article_id
 
+def _parse_entry_datetime(entry: Any) -> str:
+    """Extracts real UTC ISO-8601 publication timestamp from an RSS/API entry."""
+    parsed_struct = entry.get("published_parsed") or entry.get("updated_parsed")
+    if parsed_struct:
+        try:
+            ts = calendar.timegm(parsed_struct)
+            return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+        except Exception:
+            pass
+    raw_date = entry.get("published") or entry.get("updated") or entry.get("pubDate")
+    if raw_date:
+        try:
+            dt = parsedate_to_datetime(str(raw_date))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc).isoformat()
+        except Exception:
+            pass
+    return datetime.now(timezone.utc).isoformat()
 # Configurar logger dedicado a archivo fxpulse_news.log
 os.makedirs(LOGS_DIR, exist_ok=True)
 news_logger = logging.getLogger("FXPulseNews")
@@ -142,7 +163,7 @@ class NewsIngester:
                             "headline": str(e.get("title", "")).strip(),
                             "summary": BeautifulSoup(str(e.get("summary", "")), "html.parser").get_text(" ", strip=True)[:400],
                             "raw_url": str(e.get("link", url)).strip(),
-                            "published_at": datetime.now(timezone.utc).isoformat(),
+                            "published_at": _parse_entry_datetime(e),
                         })
                 elif src_type == "API":
                     data = resp.json()

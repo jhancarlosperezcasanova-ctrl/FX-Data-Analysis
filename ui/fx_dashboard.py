@@ -29,14 +29,21 @@ def render_fx_dashboard(
         return
 
     # KPIs de la divisa seleccionada
-    row_sel = metrics_df[metrics_df["currency"] == selected_currency]
-    if not row_sel.empty:
-        r = row_sel.iloc[0]
+    if selected_currency == "USD":
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric(f"{selected_currency} / USD", f"{r['last_price_usd']:.5f}", f"{r['ret_30d']:+.2f}% (30d)")
-        c2.metric("Volatilidad Anual (σ₂₅₂)", f"{r['vol_ann_pct']:.2f}%", f"MDD: {r['mdd_pct']:.2f}%")
-        c3.metric("Sharpe Ratio", f"{r['sharpe']:.2f}", f"Corr DXY: {r['dxy_corr']:+.2f}")
-        c4.metric("Régimen de Mercado", r["regime"], f"REER: {r['reer_index']:.1f}")
+        c1.metric("USD (Divisa Base)", "1.00000", "Referencia Global")
+        c2.metric("Fed Funds Rate (Rf)", f"{rf_rate:.2f}%", "Tasa Libre de Riesgo")
+        c3.metric("Divisas Monitorizadas", f"{len(metrics_df)}", "G10 + Emergentes")
+        c4.metric("Base Comparativa", base_ref, "FX-Pulse Engine")
+    else:
+        row_sel = metrics_df[metrics_df["currency"] == selected_currency]
+        if not row_sel.empty:
+            r = row_sel.iloc[0]
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric(f"{selected_currency} / USD", f"{r['last_price_usd']:.5f}", f"{r['ret_30d']:+.2f}% (30d)")
+            c2.metric("Volatilidad Anual (σ₂₅₂)", f"{r['vol_ann_pct']:.2f}%", f"MDD: {r['mdd_pct']:.2f}%")
+            c3.metric("Sharpe Ratio", f"{r['sharpe']:.2f}", f"Corr DXY: {r['dxy_corr']:+.2f}")
+            c4.metric("Régimen de Mercado", r["regime"], f"REER: {r['reer_index']:.1f}")
 
     # Resumen ejecutivo Top-5 / Bottom-5
     st.subheader("🏆 Resumen Ejecutivo Terminal: Top-5 vs Bottom-5 (Sharpe)")

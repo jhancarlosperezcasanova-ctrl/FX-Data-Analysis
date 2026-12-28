@@ -92,12 +92,22 @@ def main() -> None:
                 for err_msg in ingester.failed_sources[:10]:
                     st.caption(err_msg)
 
-        if st.button("🔄 Actualizar Noticias Ahora"):
+        col_b1, col_b2 = st.columns(2)
+        if col_b1.button("🔄 Actualizar Divisa"):
             if demo_mode:
                 cnt = ingester.load_sample_news()
             else:
                 cnt = ingester.poll_once(currencies=[selected_currency])
             st.toast(f"Noticias actualizadas: {cnt} procesadas para {selected_currency}")
+            st.cache_data.clear()
+            st.rerun()
+
+        if col_b2.button("🌐 Todas (42)"):
+            if demo_mode:
+                cnt = ingester.load_sample_news()
+            else:
+                cnt = ingester.poll_once(currencies=ALL_CURRENCIES)
+            st.toast(f"Barrido completo: {cnt} noticias procesadas en las 42 divisas")
             st.cache_data.clear()
             st.rerun()
 
