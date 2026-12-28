@@ -6,6 +6,14 @@ and combined signal export for fx-pulse-cloud-agent.
 
 from __future__ import annotations
 
+import os
+import sys
+
+# Asegurar que la raíz del repositorio esté en sys.path (necesario en Streamlit Cloud)
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 import streamlit as st
 
 from config import (

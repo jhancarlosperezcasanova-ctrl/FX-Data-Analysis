@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import os
 from typing import Any, Dict, List
-from dotenv import load_dotenv
 
-# Cargar variables de entorno desde .env si existe
-load_dotenv()
+try:
+    from dotenv import load_dotenv
+    # Cargar variables de entorno desde .env si existe
+    load_dotenv()
+except ImportError:
+    pass
 
 # ---------------------------------------------------------------------------
 # 1. Universo de divisas (USD base + 41 divisas monitorizadas)
