@@ -111,7 +111,8 @@ def test_adaptive_trainer_learns_from_predictions():
 def test_streamlit_app_renders_without_errors():
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file("app.py", default_timeout=30)
+    app_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "app.py")
+    at = AppTest.from_file(app_path, default_timeout=30)
     at.run()
     assert len(at.exception) == 0
     assert len(at.tabs) == 2
