@@ -17,6 +17,7 @@ if ROOT_DIR not in sys.path:
 import streamlit as st
 
 from fx_config import (
+    ALL_CURRENCIES,
     COMBINED_SIGNALS_PATH,
     CURRENCY_NAMES_ES,
     DB_PATH,
@@ -68,8 +69,9 @@ def main() -> None:
         st.header("⚙️ Configuración Global")
         demo_mode = st.toggle("Modo DEMO (Offline / Sintético)", value=True)
         selected_currency = st.selectbox(
-            "Divisa (41 monitorizadas)",
-            options=MONITORED_CURRENCIES,
+            "Divisa (USD + 41 divisas FX-Pulse)",
+            options=ALL_CURRENCIES,
+            index=1,
             format_func=lambda c: f"{c} — {CURRENCY_NAMES_ES.get(c, c)}",
         )
         base_ref = st.radio("Base comparativa FX", options=["USD", "EUR", "SDR"], horizontal=True)
@@ -104,6 +106,20 @@ def main() -> None:
         if st.button("🤖 Exportar Señales a Cloud Agent"):
             out_path = store.export_combined_signals(metrics_df, COMBINED_SIGNALS_PATH)
             st.success(f"Señales exportadas a {out_path}")
+        if os.path.exists(COMBINED_SIGNALS_PATH):
+            with open(COMBINED_SIGNALS_PATH, "rb") as f:
+                st.download_button(
+                    "⬇️ Descargar combined_signals.json",
+                    data=f.read(),
+                    file_name="combined_signals.json",
+                    mime="application/json",
+                )
+        st.divider()
+        st.caption(
+            "🔗 **Ecosistema:** [fx-pulse](https://github.com/jhancarlosperezcasanova-ctrl/fx-pulse) • "
+            "[FX-Data-Analysis](https://github.com/jhancarlosperezcasanova-ctrl/FX-Data-Analysis) • "
+            "[fx-pulse-cloud-agent](https://github.com/jhancarlosperezcasanova-ctrl/fx-pulse-cloud-agent)"
+        )
 
     tab_fx, tab_news = st.tabs(["📊 Terminal FX (10 Métricas)", "📡 News Radar"])
 

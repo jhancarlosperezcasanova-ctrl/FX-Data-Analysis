@@ -83,6 +83,27 @@ def render_news_radar_dashboard(
     # 2. Semáforo de inversión
     render_traffic_light_card(summary, show_immediate=show_immediate)
 
+    # 2b. Apartado detallado de noticias que afectan a la divisa seleccionada
+    st.subheader(f"📰 Detalle de Noticias que Afectan a {selected_currency}")
+    if df_curr.empty:
+        st.info(f"No hay noticias recientes para {selected_currency} con los filtros actuales.")
+    else:
+        for _, nrow in df_curr.head(8).iterrows():
+            sc = float(nrow["risk_opportunity_score"])
+            badge = "💚 Oportunidad" if sc >= 2 else ("⚠️ Riesgo" if sc <= -2 else "➖ Neutro")
+            oficial_txt = "🏛️ Fuente Oficial" if nrow["is_official"] else "🗞️ Medio/Agencia"
+            ts_str = nrow["published_at"].strftime("%Y-%m-%d %H:%M UTC") if pd.notnull(nrow["published_at"]) else ""
+            with st.expander(f"{badge} ({sc:+.2f}) | {nrow['headline']} — {nrow['source_name']}"):
+                st.write(nrow["summary"] or "Sin resumen adicional disponible.")
+                c_a, c_b, c_c, c_d = st.columns(4)
+                c_a.metric("Puntaje", f"{sc:+.2f} / 10")
+                c_b.metric("Sentimiento", f"{float(nrow['sentiment']):+.2f}")
+                c_c.metric("Impacto Macro", f"{int(nrow['macro_impact'])} / 3")
+                c_d.metric("Confidence", f"{float(nrow['confidence_score']):.2f}")
+                st.caption(f"{oficial_txt} | Tema: **{nrow['topic']}** | Publicado: {ts_str}")
+                if nrow.get("raw_url"):
+                    st.markdown(f"🔗 [Abrir noticia original]({nrow['raw_url']})")
+
     # 3 & 4. Heatmap de Fuentes + Timeline de Noticias Relevantes
     col_hm, col_tl = st.columns(2)
     with col_hm:
